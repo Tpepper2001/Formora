@@ -1,10 +1,6 @@
 name: CI
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
-permissions:
-  contents: read
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,20 +8,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+        with: {node-version: 20}
       - name: Install lint test build audit
-        env:
-          CI: true
+        env: {CI: true}
         run: |
-          if [ -f package.json ]; then
-            if [ -f package-lock.json ]; then npm ci --no-audit --no-fund || npm install --no-audit --no-fund; else npm install --no-audit --no-fund; fi
-            npm run lint --if-present || echo '::warning::lint failed or missing'
-            timeout 180 npm test --if-present || echo '::warning::tests failed or missing'
-            npm run build --if-present
-            npm audit --audit-level=high || echo '::warning::audit high/critical'
-          fi
-      - name: SEO accessibility smoke checks
+          if [ -f package.json ]; then npm install --package-lock=false --no-audit --no-fund; npm run lint --if-present || echo '::warning::lint'; timeout 180 npm test --if-present || echo '::warning::tests'; npm run build --if-present; npm audit --audit-level=high || echo '::warning::audit'; fi
+      - name: SEO a11y smoke
         run: |
-          html=$(find . -maxdepth 2 -name index.html -not -path './node_modules/*' | head -1)
-          if [ -n "$html" ]; then grep -qi '<title>' "$html" || echo '::warning::missing title'; grep -qi viewport "$html" || echo '::warning::missing viewport'; grep -qi 'lang=' "$html" || echo '::warning::missing lang'; grep -qi description "$html" || echo '::warning::missing meta description'; fi
+          f=$(find . -maxdepth 2 -name index.html -not -path './node_modules/*' | head -1); if [ -n "$f" ]; then grep -qi '<title>' "$f" || echo '::warning::title'; grep -qi viewport "$f" || echo '::warning::viewport'; grep -qi 'lang=' "$f" || echo '::warning::lang'; grep -qi description "$f" || echo '::warning::description'; fi
